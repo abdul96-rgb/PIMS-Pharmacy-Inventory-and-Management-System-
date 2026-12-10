@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIMS Prototype - Pharmacy Inventory & Medicine Management System</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Arial, sans-serif; }
+  body { background:#f0f4f8; color:#1f2937; }
+  .hidden { display:none !important; }
+  #loginScreen { display:flex; align-items:center; justify-content:center; height:100vh;
+    background:linear-gradient(135deg,#0f766e 0%,#134e4a 100%); }
+  .login-card { background:#fff; padding:40px; border-radius:14px; width:380px;
+    box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  .login-card h1 { color:#0f766e; font-size:22px; margin-bottom:4px; }
+  .login-card p.sub { color:#6b7280; font-size:13px; margin-bottom:22px; }
+  .login-card label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  .login-card input, .login-card select, .form-grid input, .form-grid select {
+    width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; }
+  .btn { background:#0f766e; color:#fff; border:none; padding:10px 18px; border-radius:8px;
+    cursor:pointer; font-size:14px; font-weight:600; }
+  .btn:hover { background:#115e59; }
+  .btn-block { width:100%; margin-top:20px; }
+  .btn-sm { padding:5px 10px; font-size:12px; }
+  .btn-danger { background:#dc2626; } .btn-danger:hover { background:#b91c1c; }
+  .btn-warn { background:#d97706; } .btn-warn:hover { background:#b45309; }
+  .btn-ghost { background:#e5e7eb; color:#374151; } .btn-ghost:hover { background:#d1d5db; }
+  .btn-blue { background:#2563eb; } .btn-blue:hover { background:#1d4ed8; }
+  .demo-box { margin-top:18px; background:#f0fdfa; border:1px dashed #0f766e; border-radius:8px;
+    padding:10px; font-size:12px; color:#115e59; }
+  #app { display:flex; min-height:100vh; }
+  .sidebar { width:230px; background:#134e4a; color:#fff; padding:20px 0; flex-shrink:0; }
+  .sidebar h2 { padding:0 20px 16px; font-size:17px; border-bottom:1px solid rgba(255,255,255,.15); }
+  .sidebar .role { padding:8px 20px 14px; font-size:12px; color:#99f6e4; }
+  .nav-item { display:block; width:100%; text-align:left; background:none; border:none; color:#d1d5db;
+    padding:12px 20px; cursor:pointer; font-size:14px; }
+  .nav-item:hover, .nav-item.active { background:#0f766e; color:#fff; }
+  .main { flex:1; padding:28px; overflow-x:auto; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
+  .topbar h1 { font-size:22px; color:#134e4a; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+  .stat-card { background:#fff; border-radius:12px; padding:18px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .stat-card .num { font-size:28px; font-weight:700; color:#0f766e; }
+  .stat-card .lbl { font-size:13px; color:#6b7280; margin-top:4px; }
+  .stat-card.red .num { color:#dc2626; } .stat-card.amber .num { color:#d97706; }
+  .panel { background:#fff; border-radius:12px; padding:20px; box-shadow:0 1px 4px rgba(0,0,0,.08); margin-bottom:20px; }
+  .panel h3 { color:#134e4a; margin-bottom:14px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:9px 10px; text-align:left; border-bottom:1px solid #e5e7eb; }
+  th { background:#f9fafb; color:#374151; font-weight:600; }
+  tr:hover td { background:#f8fafc; }
+  .badge { padding:3px 9px; border-radius:999px; font-size:11px; font-weight:600; }
+  .b-green { background:#dcfce7; color:#166534; } .b-amber { background:#fef3c7; color:#92400e; }
+  .b-red { background:#fee2e2; color:#991b1b; } .b-gray { background:#e5e7eb; color:#374151; }
+  .b-blue { background:#dbeafe; color:#1e40af; }
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:12px; margin-bottom:14px; }
+  .form-grid label { font-size:12px; font-weight:600; display:block; margin-bottom:4px; color:#4b5563; }
+  .toolbar { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .toolbar input, .toolbar select { padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; }
+  .msg { padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:14px; }
+  .msg-ok { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+  .msg-err { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:900px){ .two-col{grid-template-columns:1fr;} }
+  .total-line { font-size:18px; font-weight:700; color:#134e4a; text-align:right; margin-top:10px; }
+  /* ---------- Receipt modal ---------- */
+  #receiptModal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none;
+    align-items:center; justify-content:center; z-index:100; }
+  #receiptModal.show { display:flex; }
+  .receipt-paper { background:#fff; width:340px; max-height:85vh; overflow-y:auto; padding:24px;
+    border-radius:6px; font-family:'Courier New', monospace; font-size:13px; box-shadow:0 10px 40px rgba(0,0,0,.4); }
+  .receipt-paper h2 { text-align:center; font-size:16px; }
+  .receipt-paper .rc { text-align:center; color:#555; font-size:12px; margin-bottom:12px; }
+  .receipt-paper hr { border:none; border-top:1px dashed #999; margin:8px 0; }
+  .receipt-paper .row { display:flex; justify-content:space-between; }
+  .receipt-actions { display:flex; gap:10px; justify-content:center; margin-top:14px; }
+  @media print {
+    body * { visibility:hidden; }
+    /* receipt printing (default) */
+    body:not(.print-report) #receiptPaper, body:not(.print-report) #receiptPaper * { visibility:visible; }
+    body:not(.print-report) #receiptPaper { position:absolute; left:0; top:0; box-shadow:none; width:100%; }
+    /* report printing */
+    body.print-report #reportArea, body.print-report #reportArea * { visibility:visible; }
+    body.print-report #reportArea { position:absolute; left:0; top:0; width:100%; }
+    .receipt-actions { display:none !important; }
+  }
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>💊 PIMS Login</h1>
+    <p class="sub">Pharmacy Inventory & Medicine Management System — Prototype</p>
+    <label>Username</label>
+    <input id="loginUser" value="admin">
+    <label>Password</label>
+    <input id="loginPass" type="password" value="admin123">
+    <button class="btn btn-block" onclick="login()">Sign In</button>
+    <div id="loginErr"></div>
+    <div class="demo-box">
+      <b>Demo accounts</b><br>
+      admin / admin123 — Administrator<br>
+      owner / owner123 — Administrator (Pharmacy Owner)<br>
+      sysadmin / sys123 — System Admin<br>
+      pharmacist / ph123 — Pharmacist<br>
+      pharmacist2 / ph456 — Pharmacist<br>
+      sales / sales123 — Sales Employee<br>
+      sales2 / sales456 — Sales Employee<br>
+      inventory / inv123 — Inventory Staff<br>
+      supplier / sup123 — Supplier (MediSource BD Ltd)<br>
+      customer / cust123 — Customer (Shahida Begum)
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <div class="sidebar">
+    <h2>💊 PIMS</h2>
+    <div class="role" id="roleLabel"></div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-item" onclick="showPage('medicines',this)">💊 Medicines</button>
+    <button class="nav-item" onclick="showPage('categories',this)">🏷️ Categories</button>
+    <button class="nav-item" onclick="showPage('inventory',this)">📦 Inventory & Batches</button>
+    <button class="nav-item" onclick="showPage('orders',this)">📋 Purchase Orders</button>
+    <button class="nav-item" onclick="showPage('purchase',this)">🛒 Receive Purchase</button>
+    <button class="nav-item" onclick="showPage('sales',this)">🧾 Sales / POS</button>
+    <button class="nav-item" onclick="showPage('customers',this)">👥 Customers</button>
+    <button class="nav-item" onclick="showPage('suppliers',this)">🚚 Suppliers</button>
+    <button class="nav-item" onclick="showPage('reports',this)">📈 Reports</button>
+    <button class="nav-item" onclick="showPage('users',this)">🔐 Users & Backup</button>
+    <button class="nav-item" onclick="showPage('myorders',this)">📦 My Purchase Orders</button>
+    <button class="nav-item" onclick="showPage('myreceipts',this)">🧾 My Receipts</button>
+    <button class="nav-item" onclick="logout()">🚪 Logout</button>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <span id="dateLabel" style="color:#6b7280;font-size:13px;"></span>
+    </div>
+    <div id="msgArea"></div>
+
+    <!-- Dashboard -->
+    <div id="page-dashboard" class="page">
+      <div class="cards">
+        <div class="stat-card"><div class="num" id="statMeds">0</div><div class="lbl">Registered Medicines</div></div>
+        <div class="stat-card"><div class="num" id="statStock">0</div><div class="lbl">Total Units in Stock</div></div>
+        <div class="stat-card red"><div class="num" id="statLow">0</div><div class="lbl">Low-Stock Medicines</div></div>
+        <div class="stat-card amber"><div class="num" id="statExp">0</div><div class="lbl">Near-Expiry Batches</div></div>
+        <div class="stat-card red"><div class="num" id="statExpired">0</div><div class="lbl">Expired Batches</div></div>
+        <div class="stat-card"><div class="num" id="statSales">0</div><div class="lbl">Today's Sales (BDT)</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel"><h3>⚠️ Low-Stock Alerts</h3><div id="dashLow"></div></div>
+        <div class="panel"><h3>⏳ Expiry Alerts (30-day window)</h3><div id="dashExp"></div></div>
+      </div>
+      <div class="panel"><h3>🧾 Recent Sales</h3><div id="dashSales"></div></div>
+    </div>
+
+    <!-- Medicines -->
+    <div id="page-medicines" class="page hidden">
+      <div class="panel">
+        <h3 id="medFormTitle">Add New Medicine</h3>
+        <input type="hidden" id="m_id">
+        <div class="form-grid">
+          <div><label>Medicine Name *</label><input id="m_name" placeholder="e.g. Paracetamol"></div>
+          <div><label>Brand</label><input id="m_brand" placeholder="e.g. Napa"></div>
+          <div><label>Generic Name</label><input id="m_generic" placeholder="e.g. Paracetamol BP"></div>
+          <div><label>Category *</label><select id="m_cat"></select></div>
+          <div><label>Strength / Dosage</label><input id="m_strength" placeholder="e.g. 500mg"></div>
+          <div><label>Manufacturer</label><input id="m_mfr" placeholder="e.g. Beximco"></div>
+          <div><label>Unit Selling Price (BDT) *</label><input id="m_price" type="number" min="0" step="0.01"></div>
+          <div><label>Minimum Stock Level *</label><input id="m_min" type="number" min="0" value="10"></div>
+        </div>
+        <button class="btn" onclick="saveMedicine()">💾 Save Medicine</button>
+        <button class="btn btn-ghost hidden" id="m_cancel" onclick="resetMedForm()">Cancel Edit</button>
+      </div>
+      <div class="panel">
+        <h3>Medicine List</h3>
+        <div class="toolbar"><input id="medSearch" placeholder="🔍 Search by name / generic / manufacturer..." oninput="renderMedicines()"></div>
+        <div id="medTable"></div>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div id="page-categories" class="page hidden">
+      <div class="panel">
+        <h3 id="catFormTitle">Add Category</h3>
+        <input type="hidden" id="cat_old">
+        <div class="form-grid"><div><label>Category Name *</label><input id="cat_name" placeholder="e.g. Suppository"></div></div>
+        <button class="btn" onclick="saveCategory()">💾 Save Category</button>
+        <button class="btn btn-ghost hidden" id="cat_cancel" onclick="resetCatForm()">Cancel Edit</button>
+      </div>
+      <div class="panel"><h3>Medicine Categories</h3><div id="catTable"></div></div>
+    </div>
+
+    <!-- Inventory -->
+    <div id="page-inventory" class="page hidden">
+      <div class="panel"><h3>Stock Overview (aggregated by batch)</h3><div id="invTable"></div></div>
+      <div class="panel"><h3>Stock Adjustment Log</h3><div id="adjTable"></div></div>
+    </div>
+
+    <!-- Purchase Orders -->
+    <div id="page-orders" class="page hidden">
+      <div class="panel">
+        <h3>Create Purchase Order</h3>
+        <div class="form-grid">
+          <div><label>Supplier *</label><select id="po_supplier"></select></div>
+          <div><label>Medicine *</label><select id="po_med" onchange="poSuggestQty()"></select></div>
+          <div><label>Order Quantity *</label><input id="po_qty" type="number" min="1"></div>
+        </div>
+        <button class="btn" onclick="createPO()">📋 Create PO</button>
+      </div>
+      <div class="panel"><h3>Purchase Orders</h3><div id="poTable"></div></div>
+    </div>
+
+    <!-- Receive Purchase -->
+    <div id="page-purchase" class="page hidden">
+      <div class="panel">
+        <h3>Receive Medicine Purchase (direct)</h3>
+        <div class="form-grid">
+          <div><label>Supplier *</label><select id="p_supplier"></select></div>
+          <div><label>Medicine *</label><select id="p_med"></select></div>
+          <div><label>Batch Number *</label><input id="p_batch" placeholder="e.g. BTX-2026-01"></div>
+          <div><label>Quantity Received *</label><input id="p_qty" type="number" min="1"></div>
+          <div><label>Purchase Price / Unit (BDT)</label><input id="p_price" type="number" min="0" step="0.01"></div>
+          <div><label>Expiry Date *</label><input id="p_expiry" type="date"></div>
+        </div>
+        <button class="btn" onclick="savePurchase()">➕ Receive into Inventory</button>
+      </div>
+      <div class="panel"><h3>Purchase History</h3><div id="purchTable"></div></div>
+    </div>
+
+    <!-- Sales / POS -->
+    <div id="page-sales" class="page hidden">
+      <div class="panel">
+        <h3>New Sale</h3>
+        <div class="form-grid">
+          <div><label>Customer</label><select id="s_customer"></select></div>
+          <div><label>Medicine *</label><select id="s_med" onchange="renderBatchesForSale()"></select></div>
+          <div><label>Batch (FEFO: earliest expiry first) *</label><select id="s_batch"></select></div>
+          <div><label>Quantity *</label><input id="s_qty" type="number" min="1" value="1"></div>
+        </div>
+        <button class="btn" onclick="addToCart()">➕ Add to Sale</button>
+        <div id="cartTable" style="margin-top:18px;"></div>
+        <div class="total-line" id="cartTotal"></div>
+        <button class="btn" id="btnCheckout" style="margin-top:8px;" onclick="checkout()">✅ Complete Sale & Generate Receipt</button>
+      </div>
+      <div class="panel"><h3>Sales History</h3><div id="salesTable"></div></div>
+      <div class="panel"><h3>Customer Returns</h3><div id="retTable"></div></div>
+    </div>
+
+    <!-- Customers -->
+    <div id="page-customers" class="page hidden">
+      <div class="panel">
+        <h3>Add Customer</h3>
+        <div class="form-grid">
+          <div><label>Name *</label><input id="c_name"></div>
+          <div><label>Phone</label><input id="c_phone" placeholder="01XXX-XXXXXX"></div>
+          <div><label>Age</label><input id="c_age" type="number" min="0"></div>
+          <div><label>Address</label><input id="c_addr"></div>
+        </div>
+        <button class="btn" onclick="saveCustomer()">💾 Save Customer</button>
+      </div>
+      <div class="panel"><h3>Customer List</h3><div id="custTable"></div></div>
+    </div>
+
+    <!-- Suppliers -->
+    <div id="page-suppliers" class="page hidden">
+      <div class="panel">
+        <h3 id="supFormTitle">Add Supplier</h3>
+        <input type="hidden" id="sup_id">
+        <div class="form-grid">
+          <div><label>Supplier Name *</label><input id="sup_name"></div>
+          <div><label>Contact Person</label><input id="sup_person"></div>
+          <div><label>Phone</label><input id="sup_phone"></div>
+          <div><label>Address</label><input id="sup_addr"></div>
+        </div>
+        <button class="btn" onclick="saveSupplier()">💾 Save Supplier</button>
+        <button class="btn btn-ghost hidden" id="sup_cancel" onclick="resetSupForm()">Cancel Edit</button>
+      </div>
+      <div class="panel"><h3>Supplier List</h3><div id="supTable"></div></div>
+    </div>
+
+    <!-- Supplier portal -->
+    <div id="page-myorders" class="page hidden">
+      <div class="panel"><h3>Purchase Orders Addressed to <span id="mo_name"></span></h3>
+        <p style="font-size:13px;color:#4b5563;margin-bottom:12px;">Read-only view of the orders the pharmacy has placed with you. Delivered orders are marked Received when the pharmacy books them in.</p>
+        <div id="mo_summary" style="font-size:13px;color:#374151;margin-bottom:12px;"></div>
+        <div id="moTable"></div></div>
+    </div>
+
+    <!-- Customer portal -->
+    <div id="page-myreceipts" class="page hidden">
+      <div class="panel"><h3>Receipts for <span id="mr_name"></span></h3>
+        <p style="font-size:13px;color:#4b5563;margin-bottom:12px;">Your purchase history. Open a receipt to view, print or save it.</p>
+        <div id="mr_summary" style="font-size:13px;color:#374151;margin-bottom:12px;"></div>
+        <div id="mrTable"></div></div>
+    </div>
+
+    <!-- Users & Backup -->
+    <div id="page-users" class="page hidden">
+      <div class="panel"><h3>Roles &amp; Permissions</h3><p style="font-size:13px;color:#4b5563;margin-bottom:10px;">What each role can do, based on the project's use cases, use-case diagrams and CRUD matrix.</p><div id="permMatrix"></div></div>
+      <div class="panel">
+        <h3>Register User Account</h3>
+        <div class="form-grid">
+          <div><label>Full Name *</label><input id="u_name"></div>
+          <div><label>Phone Number</label><input id="u_phone"></div>
+          <div><label>Username *</label><input id="u_user" autocomplete="off"></div>
+          <div><label>Password * (min 6 characters)</label><input id="u_pass" type="password" autocomplete="new-password"></div>
+          <div><label>Role *</label><select id="u_role" onchange="updateUserLink()"></select></div>
+          <div id="u_link_wrap" style="display:none;"><label id="u_link_label">Linked record *</label><select id="u_link"></select></div>
+        </div>
+        <button class="btn" onclick="saveUser()">💾 Create Account</button>
+      </div>
+      <div class="panel"><h3>User Accounts</h3><div id="userTable"></div></div>
+      <div class="panel">
+        <h3>Database Backup &amp; Recovery</h3>
+        <p style="font-size:13px;color:#4b5563;margin-bottom:12px;">Download a full backup of all pharmacy data (medicines, batches, purchases, sales, customers, suppliers and user accounts). Backup files contain account passwords — store them securely.</p>
+        <div class="toolbar">
+          <button class="btn btn-blue" onclick="downloadBackup()">⬇️ Download Backup</button>
+          <label class="btn btn-ghost" style="cursor:pointer;margin:0;">⬆️ Restore from Backup File<input type="file" id="u_restore" accept=".json,application/json" style="display:none;" onchange="restoreBackup(this)"></label>
+        </div>
+        <div id="backupMeta" style="font-size:12px;color:#6b7280;"></div>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div id="page-reports" class="page hidden">
+      <div class="panel">
+        <h3>Generate Report</h3>
+        <div class="toolbar" style="align-items:flex-end;">
+          <div><label style="font-size:12px;font-weight:600;color:#4b5563;display:block;margin-bottom:4px;">From</label><input type="date" id="rp_from"></div>
+          <div><label style="font-size:12px;font-weight:600;color:#4b5563;display:block;margin-bottom:4px;">To</label><input type="date" id="rp_to"></div>
+          <button class="btn" onclick="generateReport()">📈 Generate Report</button>
+          <button class="btn btn-ghost" onclick="resetReportRange()">Reset (all dates)</button>
+          <span style="flex:1"></span>
+          <button class="btn btn-blue" onclick="printReport()">🖨️ Print</button>
+          <button class="btn btn-blue" onclick="downloadReportCSV()">⬇️ CSV</button>
+          <button class="btn btn-blue" onclick="downloadReportHTML()">⬇️ HTML</button>
+        </div>
+        <div id="repMeta" style="font-size:12px;color:#6b7280;"></div>
+      </div>
+      <div id="reportArea">
+        <p id="repFinHint" style="display:none;color:#6b7280;font-size:13px;margin:0 0 12px;"></p>
+        <div class="two-col">
+          <div class="panel"><h3>📈 Sales Summary (by month)</h3><div id="repSales"></div></div>
+          <div class="panel"><h3>🛒 Purchase Summary</h3><div id="repPurch"></div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel"><h3>💊 Sales by Medicine</h3><div id="repMed"></div></div>
+          <div class="panel"><h3>👥 Customer Purchase Report</h3><div id="repCust"></div></div>
+        </div>
+        <div class="panel"><h3>📦 Stock Valuation & Expiry Report (current snapshot)</h3><div id="repStock"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RECEIPT MODAL ============ -->
+<div id="receiptModal">
+  <div>
+    <div class="receipt-paper" id="receiptPaper"></div>
+    <div class="receipt-actions">
+      <button class="btn" onclick="printReceipt()">🖨️ Print</button>
+      <button class="btn btn-blue" onclick="downloadReceipt()">⬇️ Save</button>
+      <button class="btn btn-ghost" onclick="closeReceipt()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= DATA LAYER ================= */
+const DB_KEY = 'pims_db_v1';
+const DEFAULT_USERS = [
+  { username:'admin',       password:'admin123', role:'Administrator',   fullName:'System Administrator',    phone:'01700-000001', active:true },
+  { username:'owner',       password:'owner123', role:'Administrator',   fullName:'Pharmacy Owner',          phone:'01700-000002', active:true },
+  { username:'sysadmin',    password:'sys123',   role:'System Admin',    fullName:'IT System Admin',         phone:'01700-000003', active:true },
+  { username:'pharmacist',  password:'ph123',    role:'Pharmacist',      fullName:'Pharmacist (Main)',       phone:'01700-000004', active:true },
+  { username:'pharmacist2', password:'ph456',    role:'Pharmacist',      fullName:'Pharmacist (Evening)',    phone:'01700-000005', active:true },
+  { username:'sales',       password:'sales123', role:'Sales Employee',  fullName:'Sales Counter 1',         phone:'01700-000006', active:true },
+  { username:'sales2',      password:'sales456', role:'Sales Employee',  fullName:'Sales Counter 2',         phone:'01700-000007', active:true },
+  { username:'inventory',   password:'inv123',   role:'Inventory Staff', fullName:'Inventory Staff',         phone:'01700-000008', active:true },
+  { username:'supplier',    password:'sup123',   role:'Supplier',        fullName:'MediSource BD Ltd',       phone:'01711-222333', active:true, supplierId:1 },
+  { username:'customer',    password:'cust123',  role:'Customer',        fullName:'Shahida Begum',           phone:'01712-100200', active:true, customerId:2 },
+];
+function localDate(d){ d = d || new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function nowStamp(){ const d = new Date(); return localDate(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function ensureSchema(){
+  if(!Array.isArray(db.categories)) db.categories = CATEGORIES.slice();
+  db.medicines.forEach(m => { if(m.category && !db.categories.includes(m.category)) db.categories.push(m.category); });
+  if(!Array.isArray(db.returns)) db.returns = [];
+  if(!Array.isArray(db.adjustments)) db.adjustments = [];
+  db.seq = db.seq || {}; db.seq.ret = db.seq.ret || 1; db.seq.adj = db.seq.adj || 1;
+  db.suppliers.forEach(x => { if(x.active === undefined) x.active = true; });
+}
+function ensureUsers(){
+  if(!Array.isArray(db.users)) db.users = DEFAULT_USERS.map(u => ({...u}));   // older saved data had no user table
+  if(!db.portalUsersAdded){                                                    // add the Supplier/Customer demo accounts once
+    DEFAULT_USERS.filter(u => u.role==='Supplier' || u.role==='Customer').forEach(d => { if(!db.users.some(x => x.username===d.username)) db.users.push({...d}); });
+    db.portalUsersAdded = true;
+  }
+}
+const CATEGORIES = ['Tablet','Capsule','Syrup','Injection','Ointment','Drops','Inhaler','Other'];
+
+function seedDB() {
+  return {
+    medicines: [
+      { id:1, name:'Paracetamol 500mg', brand:'Napa', generic:'Paracetamol BP', category:'Tablet', strength:'500mg', manufacturer:'Beximco Pharma', price:2.00, minStock:50 },
+      { id:2, name:'Amoxicillin 250mg', brand:'Moxacil', generic:'Amoxicillin Trihydrate', category:'Capsule', strength:'250mg', manufacturer:'Square Pharma', price:8.50, minStock:30 },
+      { id:3, name:'Cetirizine 10mg', brand:'Cetrin', generic:'Cetirizine HCl', category:'Tablet', strength:'10mg', manufacturer:'Incepta Pharma', price:3.00, minStock:40 },
+      { id:4, name:'ORS Saline', brand:'Orsaline', generic:'Oral Rehydration Salts', category:'Other', strength:'21.8g sachet', manufacturer:'ACI Ltd', price:6.00, minStock:60 },
+      { id:5, name:'Vitamin C 250mg', brand:'Ceevit', generic:'Ascorbic Acid', category:'Tablet', strength:'250mg', manufacturer:'Square Pharma', price:2.50, minStock:20 },
+    ],
+    batches: [
+      { id:1, medicineId:1, batchNo:'PCM-2601', qty:120, purchasePrice:1.60, expiry:'2027-03-15', supplierId:1 },
+      { id:2, medicineId:1, batchNo:'PCM-2412', qty:15,  purchasePrice:1.50, expiry:'2026-12-28', supplierId:1 },
+      { id:3, medicineId:2, batchNo:'AMX-2501', qty:80,  purchasePrice:6.80, expiry:'2027-06-01', supplierId:2 },
+      { id:4, medicineId:3, batchNo:'CTZ-2410', qty:200, purchasePrice:2.20, expiry:'2027-01-20', supplierId:2 },
+      { id:5, medicineId:4, batchNo:'ORS-2309', qty:8,   purchasePrice:4.50, expiry:'2026-05-10', supplierId:3 },
+      { id:6, medicineId:5, batchNo:'CVT-2511', qty:25,  purchasePrice:1.90, expiry:'2027-08-11', supplierId:2 },
+    ],
+    suppliers: [
+      { id:1, name:'MediSource BD Ltd', person:'Rahim Uddin', phone:'01711-222333', address:'Dhaka' },
+      { id:2, name:'PharmaDist Co.', person:'Karim Ahmed', phone:'01822-444555', address:'Chittagong' },
+      { id:3, name:'HealthLine Suppliers', person:'Selim Hossain', phone:'01933-666777', address:'Sylhet' },
+    ],
+    customers: [
+      { id:1, name:'Walk-in Customer', phone:'-', age:null, address:'-' },
+      { id:2, name:'Shahida Begum', phone:'01712-100200', age:45, address:'Uttara, Dhaka' },
+      { id:3, name:'Md. Rashed Karim', phone:'01813-300400', age:33, address:'Dhanmondi, Dhaka' },
+    ],
+    purchaseOrders: [],
+    purchases: [],
+    sales: [],
+    seq: { med:6, batch:7, sup:4, purch:1, sale:1, cust:4, po:1 },
+  };
+}
+function saveDB(){ try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) { /* storage unavailable: run in memory */ } }
+let db = null;
+try { db = JSON.parse(localStorage.getItem(DB_KEY) || 'null'); } catch(e) { db = null; }
+db = db || seedDB();
+ensureUsers(); ensureSchema();
+saveDB();
+let currentUser = null;
+let cart = [];
+
+const $ = id => document.getElementById(id);
+const today = () => localDate();
+const fmt = n => 'Tk ' + Number(n).toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+const daysUntil = d => Math.ceil((new Date(d) - new Date(today())) / 86400000);
+function badgeExpiry(b){
+  const d = daysUntil(b.expiry);
+  if (d < 0) return `<span class="badge b-red">Expired (${-d}d ago)</span>`;
+  if (d <= 30) return `<span class="badge b-amber">Near expiry (${d}d)</span>`;
+  return `<span class="badge b-green">OK (${d}d)</span>`;
+}
+function stockOf(medId){ return db.batches.filter(b=>b.medicineId===medId && !isExpired(b)).reduce((s,b)=>s+b.qty,0); }   // saleable (non-expired) stock
+function isExpired(b){ return daysUntil(b.expiry) < 0; }
+function lowStockMeds(){ return db.medicines.filter(m => stockOf(m.id) <= m.minStock); }
+
+/* ================= IN-PAGE DIALOGS (replace blocked prompt/confirm) ================= */
+function appDialog({title, message='', fields=[], okText='OK', danger=false}){
+  return new Promise(resolve=>{
+    const ov = document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200;';
+    ov.innerHTML = `<div style="background:#fff;border-radius:12px;padding:24px;width:360px;max-width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.4);">
+      <h3 style="color:#134e4a;margin-bottom:8px;">${title}</h3>
+      <p style="font-size:13px;color:#4b5563;margin-bottom:12px;white-space:pre-line;">${message}</p>
+      ${fields.map((f,i)=>`<label style="display:block;font-size:12px;font-weight:600;margin:8px 0 4px;color:#4b5563;">${f.label}</label>
+        <input data-i="${i}" type="${f.type||'text'}" value="${f.value??''}" ${f.step?`step="${f.step}"`:''} ${f.min!=null?`min="${f.min}"`:''}
+          style="width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;">`).join('')}
+      <div id="dlgErr" style="color:#991b1b;font-size:12px;margin-top:8px;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-ghost" data-act="cancel">Cancel</button>
+        <button class="btn ${danger?'btn-danger':''}" data-act="ok">${okText}</button>
+      </div></div>`;
+    document.body.appendChild(ov);
+    const close = v => { ov.remove(); resolve(v); };
+    ov.addEventListener('click', e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if(act==='cancel') close(null);
+      if(act==='ok') close(fields.length ? [...ov.querySelectorAll('input')].map(i=>i.value) : true);
+    });
+    ov.addEventListener('keydown', e => { if(e.key==='Escape') close(null); if(e.key==='Enter') ov.querySelector('[data-act=ok]').click(); });
+    const first = ov.querySelector('input'); if(first) first.focus();
+  });
+}
+
+/* ================= AUTH ================= */
+function login(){
+  const u = $('loginUser').value.trim(), p = $('loginPass').value;
+  const found = db.users.find(x => x.username===u && x.password===p);
+  if(!found){ $('loginErr').innerHTML = '<div class="msg msg-err" style="margin-top:12px;">Invalid credentials. Try a demo account.</div>'; return; }
+  if(found.active === false){ $('loginErr').innerHTML = '<div class="msg msg-err" style="margin-top:12px;">This account is inactive. Access denied — contact an administrator.</div>'; return; }
+  currentUser = found;
+  $('loginScreen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('roleLabel').textContent = `Logged in as ${found.role} (${found.username})`;
+  $('dateLabel').textContent = new Date().toDateString();
+  applyRoleRestrictions();
+  renderAll();
+  if(!canPage('dashboard')){
+    const first = [...document.querySelectorAll('.nav-item[onclick*="showPage"]')].find(b => b.style.display !== 'none');
+    if(first) first.click();
+  }
+}
+function logout(){ location.reload(); }
+/* ================= FEATURE PERMISSIONS =================
+   Each feature of the system is mapped to the roles allowed to use it, following the project documents
+   (use cases 1.1–6.2, the use-case diagrams and the CRUD matrix). Pages, buttons and actions all derive from this table. */
+const ROLE_NAMES = ['Administrator','System Admin','Pharmacist','Sales Employee','Inventory Staff','Supplier','Customer'];
+const [ADM, SYS, PHA, SAL, INV, SUP, CUS] = ROLE_NAMES;
+const FEATURES = [
+  // [group, id, feature, source in the document, roles]
+  ['Dashboard',  'dash.view',        'Open the dashboard',                          'Reporting diagram – View Dashboard',                       [ADM,PHA,SAL,INV]],
+  ['Dashboard',  'dash.stock',       'Stock summary (medicines, units in stock)',   'Dashboard; UC 4.1',                                        [ADM,PHA,INV]],
+  ['Dashboard',  'dash.lowstock',    'Low-stock alerts',                            'UC 4.3 – Owner, Pharmacist, Inventory Staff',              [ADM,PHA,INV]],
+  ['Dashboard',  'dash.expiry',      'Near-expiry and expired-batch alerts',        'UC 4.2 – Pharmacist, Inventory Staff; Owner',              [ADM,PHA,INV]],
+  ['Dashboard',  'dash.sales',       "Today's sales and recent sales",              'Owner dashboard; UC 5.2 / 5.3',                            [ADM,PHA,SAL]],
+  ['Medicines',  'medicine.view',    'Search and view medicines, prices, availability', 'UC 5.1 – Pharmacist, Sales Employee',                  [ADM,PHA,SAL,INV]],
+  ['Medicines',  'medicine.add',     'Add a medicine',                              'UC 2.1 – Pharmacist, Owner/Administrator',                 [ADM,PHA]],
+  ['Medicines',  'medicine.edit',    'Update a medicine',                           'UC 2.2 – Pharmacist, Owner/Administrator',                 [ADM,PHA]],
+  ['Medicines',  'medicine.delete',  'Delete a medicine',                           'Medicine Management diagram; functional req. 3',           [ADM,PHA]],
+  ['Medicines',  'category.manage',  'Manage medicine categories (add, rename, delete)', 'Medicine Management diagram – Pharmacist; CRUD matrix (Category)', [ADM,PHA]],
+  ['Inventory',  'stock.view',       'View stock, batches and expiry status',       'UC 4.1, 4.2',                                              [ADM,PHA,INV]],
+  ['Inventory',  'stock.adjust',     'Adjust stock (reason required, logged)',      'UC 4.1 – Inventory Staff, Pharmacist',                     [ADM,PHA,INV]],
+  ['Purchasing', 'po.view',          'View purchase orders',                        'Supplier & Purchase Management diagram',                   [ADM,INV]],
+  ['Purchasing', 'po.create',        'Create a purchase order',                     "Level-1 DFD 'Purchase orders' – Inventory Staff",          [ADM,INV]],
+  ['Purchasing', 'po.receive',       'Receive a purchase order into stock',         'UC 3.2 – Inventory Staff',                                 [ADM,INV]],
+  ['Purchasing', 'po.cancel',        'Cancel a purchase order',                     'Purchase Management – Inventory Staff',                    [ADM,INV]],
+  ['Purchasing', 'purchase.record',  'Record a direct purchase (batch, expiry)',    'UC 3.2 – Inventory Staff',                                 [ADM,INV]],
+  ['Purchasing', 'supplier.view',    'View suppliers',                              'UC 3.1 – Owner/Administrator, Inventory Staff',            [ADM,INV]],
+  ['Purchasing', 'supplier.add',     'Add a supplier',                              'UC 3.1 – Owner/Administrator, Inventory Staff',            [ADM,INV]],
+  ['Purchasing', 'supplier.edit',    'Update a supplier',                           'UC 3.1; CRUD matrix (Supplier)',                           [ADM,INV]],
+  ['Purchasing', 'supplier.deactivate','Deactivate / reactivate a supplier',        'UC 3.1 alternative course',                                [ADM,INV]],
+  ['Purchasing', 'supplier.delete',  'Delete a supplier with no purchase records',  'UC 3.1; CRUD matrix (Supplier CRUD)',                      [ADM,INV]],
+  ['Sales',      'sale.process',     'Process a sale and generate the receipt',     'UC 5.2, 5.3 – Sales Employee, Pharmacist',                 [ADM,PHA,SAL]],
+  ['Sales',      'sale.history',     'View sales history and reprint receipts',     'UC 5.3',                                                   [ADM,PHA,SAL]],
+  ['Sales',      'sale.return',      'Record a customer return (restocks the batch)', 'UC 4.1 – stock returned; CRUD: Batch RU, Sale CR',      [ADM,PHA,SAL]],
+  ['Sales',      'customer.view',    'View customers',                              'Supports UC 5.2',                                          [ADM,PHA,SAL]],
+  ['Sales',      'customer.add',     'Register a customer',                         'Supports UC 5.2',                                          [ADM,PHA,SAL]],
+  ['Reports',    'report.sales',     'Sales report',                                'UC 6.2 – Owner/Administrator (+ Sales Employee, as requested)', [ADM,SAL]],
+  ['Reports',    'report.purchase',  'Purchase report',                             'Reporting diagram – Pharmacy Owner',                       [ADM]],
+  ['Reports',    'report.inventory', 'Inventory, stock and expiry report',          'UC 6.1 – Owner/Administrator, Pharmacist',                 [ADM,PHA]],
+  ['Administration','users.manage',  'Register and manage user accounts',           'UC 1.1; User Management diagram',                          [ADM,SYS]],
+  ['Administration','backup.manage', 'Database backup and recovery',                'Reporting diagram – System Admin',                         [SYS]],
+  ['Own records','portal.orders',    'View own purchase orders',                    'Supplier actor (Supplier Access)',                         [SUP]],
+  ['Own records','portal.receipts',  'View own receipts',                           'UC 5.3 – Customer',                                        [CUS]],
+];
+const FEATURE_MAP = Object.fromEntries(FEATURES.map(f => [f[1], f[4]]));
+const PAGE_FEATURES = {
+  dashboard:['dash.view'], medicines:['medicine.view'], categories:['category.manage'], inventory:['stock.view'], orders:['po.view'], purchase:['purchase.record'],
+  sales:['sale.process','sale.history'], customers:['customer.view'], suppliers:['supplier.view'],
+  reports:['report.sales','report.purchase','report.inventory'], users:['users.manage','backup.manage'],
+  myorders:['portal.orders'], myreceipts:['portal.receipts']
+};
+function roleCan(role, feature){ return (FEATURE_MAP[feature] || []).includes(role); }
+function can(feature){ return !!currentUser && roleCan(currentUser.role, feature); }
+const canDo = can;
+function canPage(page){ return (PAGE_FEATURES[page] || []).some(can); }
+function denyAction(){ toast('Your role (' + currentUser.role + ') does not have permission for this action.', false); }
+function applyRoleRestrictions(){
+  document.querySelectorAll('.nav-item[onclick*="showPage"]').forEach(btn => {
+    const m = btn.getAttribute('onclick').match(/showPage\('([^']+)'/);
+    btn.style.display = (m && !canPage(m[1])) ? 'none' : '';
+  });
+}
+
+/* ================= NAV ================= */
+function showPage(page, btn){
+  if(!canPage(page)) return denyAction();
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  $('page-'+page).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  $('pageTitle').textContent = btn ? btn.textContent.replace(/^[^\s]+\s/,'') : page;
+  renderAll();
+}
+function toast(msg, ok=true){
+  $('msgArea').innerHTML = `<div class="msg ${ok?'msg-ok':'msg-err'}">${msg}</div>`;
+  setTimeout(()=> $('msgArea').innerHTML='', 3500);
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  $('statMeds').textContent = db.medicines.length;
+  $('statStock').textContent = db.batches.reduce((s,b)=>s+b.qty,0);
+  const low = lowStockMeds();
+  $('statLow').textContent = low.length;
+  const near = db.batches.filter(b => { const d=daysUntil(b.expiry); return d>=0 && d<=30; });
+  const exp = db.batches.filter(isExpired);
+  $('statExp').textContent = near.length;
+  $('statExpired').textContent = exp.length;
+  $('statSales').textContent = (db.sales.filter(s=>s.date.slice(0,10)===today()).reduce((s,x)=>s+x.total,0) - db.returns.filter(r=>r.date.slice(0,10)===today()).reduce((s,r)=>s+r.total,0)).toLocaleString();
+
+  $('dashLow').innerHTML = low.length ? `<table><tr><th>Medicine</th><th>Stock</th><th>Min Level</th><th></th></tr>${
+    low.map(m=>`<tr><td>${escHTML(m.name)}</td><td><span class="badge b-red">${stockOf(m.id)}</span></td><td>${m.minStock}</td>
+      <td>${can('po.create') ? `<button class="btn btn-sm btn-blue" onclick="quickPO(${m.id})">Create PO</button>` : ''}</td></tr>`).join('')}</table>`
+    : '<p style="color:#166534;">✅ All stock levels are healthy.</p>';
+
+  const expRows = [...exp, ...near].sort((a,b)=>a.expiry.localeCompare(b.expiry)).slice(0,8);
+  $('dashExp').innerHTML = expRows.length ? `<table><tr><th>Batch</th><th>Medicine</th><th>Qty</th><th>Status</th></tr>${
+    expRows.map(b=>{const m=db.medicines.find(x=>x.id===b.medicineId);return `<tr><td>${escHTML(b.batchNo)}</td><td>${m?escHTML(m.name):'?'}</td><td>${b.qty}</td><td>${badgeExpiry(b)}</td></tr>`}).join('')}</table>`
+    : '<p style="color:#166534;">✅ No expiry concerns.</p>';
+
+  const recent = db.sales.slice(-5).reverse();
+  $('dashSales').innerHTML = recent.length ? `<table><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Total</th><th>By</th></tr>${
+    recent.map(s=>`<tr><td>${s.receiptNo}</td><td>${s.date}</td><td>${custName(s.customerId)}</td><td>${fmt(s.total)}</td><td>${s.soldBy}</td></tr>`).join('')}</table>`
+    : '<p style="color:#6b7280;">No sales yet today.</p>';
+}
+function custName(id){ const c = db.customers.find(x=>x.id===id); return c ? escHTML(c.name) : 'Walk-in'; }
+function quickPO(medId){
+  if(!can('po.create')) return denyAction();
+  showPage('orders', document.querySelector(`.nav-item[onclick*="'orders'"]`));
+  $('po_med').value = medId; poSuggestQty();
+  $('po_supplier').focus();
+}
+
+/* ================= MEDICINES ================= */
+function renderMedicines(){
+  const q = ($('medSearch').value||'').toLowerCase();
+  const rows = db.medicines.filter(m => !q || [m.name,m.generic,m.manufacturer,m.brand,m.category].join(' ').toLowerCase().includes(q));
+  $('medTable').innerHTML = `<table><tr><th>Name</th><th>Category</th><th>Strength</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>${
+    rows.map(m=>{
+      const stk = stockOf(m.id);
+      const st = stk <= m.minStock ? '<span class="badge b-red">Low stock</span>' : '<span class="badge b-green">In stock</span>';
+      return `<tr><td><b>${escHTML(m.name)}</b><br><small style="color:#6b7280">${escHTML(m.brand||'')} · ${escHTML(m.manufacturer||'')}</small></td>
+        <td>${escHTML(m.category)}</td><td>${escHTML(m.strength||'-')}</td><td>${fmt(m.price)}</td>
+        <td>${stk}</td><td>${st}</td>
+        <td>${can('medicine.edit') ? `<button class="btn btn-sm btn-ghost" onclick="editMedicine(${m.id})">Edit</button>` : ''}
+        ${can('medicine.delete') ? `<button class="btn btn-sm btn-danger" onclick="deleteMedicine(${m.id})">Delete</button>` : ''}
+        ${(can('medicine.edit') || can('medicine.delete')) ? '' : '<span style="color:#9ca3af;font-size:12px;">view only</span>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" style="color:#6b7280;">No medicines found.</td></tr>'}</table>`;
+}
+function saveMedicine(){
+  if(!can($('m_id').value ? 'medicine.edit' : 'medicine.add')) return denyAction();
+  const name=$('m_name').value.trim(), cat=$('m_cat').value, price=parseFloat($('m_price').value), min=parseInt($('m_min').value);
+  if(!name || !cat || !(price>=0) || !(min>=0)) return toast('Please fill all required fields with valid values.', false);
+  const id = parseInt($('m_id').value);
+  if(db.medicines.some(m=>m.id!==id && m.name.toLowerCase()===name.toLowerCase())) return toast('Duplicate medicine record — review the existing entry.', false);
+  const data = { name, brand:$('m_brand').value.trim(), generic:$('m_generic').value.trim(), category:cat,
+    strength:$('m_strength').value.trim(), manufacturer:$('m_mfr').value.trim(), price, minStock:min };
+  if(id){
+    Object.assign(db.medicines.find(m=>m.id===id), data);
+    toast('Medicine updated.');
+  } else {
+    db.medicines.push({ id: db.seq.med++, ...data });
+    toast('Medicine added successfully.');
+  }
+  resetMedForm(); saveDB(); renderAll();
+}
+function editMedicine(id){
+  if(!can('medicine.edit')) return denyAction();
+  const m = db.medicines.find(x=>x.id===id); if(!m) return;
+  $('m_id').value=m.id; $('m_name').value=m.name; $('m_brand').value=m.brand; $('m_generic').value=m.generic;
+  $('m_cat').value=m.category; $('m_strength').value=m.strength; $('m_mfr').value=m.manufacturer;
+  $('m_price').value=m.price; $('m_min').value=m.minStock;
+  $('medFormTitle').textContent='Edit Medicine'; $('m_cancel').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+async function deleteMedicine(id){
+  if(!can('medicine.delete')) return denyAction();
+  const hasHistory = db.purchases.some(p=>p.medicineId===id) || db.purchaseOrders.some(p=>p.medicineId===id) || db.sales.some(s=>s.items.some(i=>i.medId===id)) || db.batches.some(b=>b.medicineId===id && b.qty>0);
+  if(hasHistory) return toast('This medicine has stock or purchase/sales records — it cannot be deleted. Adjust its stock to zero and keep the record.', false);
+  if(!await appDialog({title:'Delete medicine?', message:'The medicine and its empty batches will be removed.', okText:'Delete', danger:true})) return;
+  db.medicines = db.medicines.filter(m=>m.id!==id);
+  db.batches = db.batches.filter(b=>b.medicineId!==id);
+  saveDB(); renderAll(); toast('Medicine deleted.');
+}
+function resetMedForm(){
+  ['m_id','m_name','m_brand','m_generic','m_strength','m_mfr','m_price'].forEach(i=>$(i).value='');
+  $('m_min').value=10; $('medFormTitle').textContent='Add New Medicine';
+  $('m_cancel').classList.add('hidden');
+}
+
+/* ================= INVENTORY ================= */
+function renderInventory(){
+  const rows = db.batches.slice().sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  $('invTable').innerHTML = `<table><tr><th>Batch No</th><th>Medicine</th><th>Supplier</th><th>Qty</th><th>Expiry</th><th>Status</th><th>Action</th></tr>${
+    rows.map(b=>{
+      const m = db.medicines.find(x=>x.id===b.medicineId), s = db.suppliers.find(x=>x.id===b.supplierId);
+      return `<tr><td>${escHTML(b.batchNo)}</td><td>${m?escHTML(m.name):'(removed)'}</td><td>${s?escHTML(s.name):'-'}</td>
+        <td>${b.qty}</td><td>${b.expiry}</td><td>${badgeExpiry(b)}</td>
+        <td>${!isExpired(b) ? (can('stock.adjust') ? `<button class="btn btn-sm btn-warn" onclick="adjustStock(${b.id})">Adjust</button>` : '') : '<span class="badge b-red">Quarantined</span>'}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" style="color:#6b7280;">No stock batches.</td></tr>'}</table>`;
+}
+async function adjustStock(id){
+  if(!can('stock.adjust')) return denyAction();
+  const b = db.batches.find(x=>x.id===id); if(!b) return;
+  const m = db.medicines.find(x=>x.id===b.medicineId);
+  const r = await appDialog({title:'Adjust stock', message:`${m?m.name:'Medicine'} — batch ${b.batchNo}, current qty: ${b.qty}`, okText:'Apply',
+    fields:[{label:'Adjustment (+/-)', type:'number', value:'0'}, {label:'Reason * (damaged, returned to supplier, count correction…)', value:''}]});
+  if(!r) return;
+  const delta = parseInt(r[0]), reason = r[1].trim();
+  if(isNaN(delta) || delta===0) return;
+  if(!reason) return toast('Please enter a reason for the adjustment.', false);
+  if(b.qty + delta < 0) return toast('Adjustment would make stock negative — rejected.', false);
+  db.adjustments.push({ id: db.seq.adj++, date: nowStamp(), batchId: b.id, batchNo: b.batchNo, medicineId: b.medicineId, delta, before: b.qty, after: b.qty + delta, reason, by: currentUser.username });
+  b.qty += delta; saveDB(); renderAll(); toast(`Stock adjusted to ${b.qty} and recorded in the log.`);
+}
+function renderAdjustments(){
+  if(!$('adjTable')) return;
+  $('adjTable').innerHTML = db.adjustments.length ? `<table><tr><th>Date</th><th>Medicine</th><th>Batch</th><th>Change</th><th>Before → After</th><th>Reason</th><th>By</th></tr>${
+    db.adjustments.slice(-50).reverse().map(x => { const m = db.medicines.find(v => v.id === x.medicineId);
+      return `<tr><td>${x.date}</td><td>${m ? escHTML(m.name) : '(removed)'}</td><td>${escHTML(x.batchNo)}</td><td><b style="color:${x.delta>0?'#166534':'#991b1b'}">${x.delta>0?'+':''}${x.delta}</b></td><td>${x.before} → ${x.after}</td><td>${escHTML(x.reason)}</td><td>${escHTML(x.by)}</td></tr>`; }).join('')}</table>`
+    : '<p style="color:#6b7280;">No manual stock adjustments recorded yet.</p>';
+}
+function createPO(){
+  if(!can('po.create')) return denyAction();
+  const supId=parseInt($('po_supplier').value), medId=parseInt($('po_med').value), qty=parseInt($('po_qty').value);
+  if(!supId || !medId || !(qty>0)) return toast('Fill all PO fields.', false);
+  if((db.suppliers.find(x => x.id===supId)||{}).active === false) return toast('That supplier is inactive — reactivate it first.', false);
+  const m = db.medicines.find(x=>x.id===medId);
+  db.purchaseOrders.push({ id: db.seq.po++, poNo:'PO-'+String(db.seq.po-1).padStart(3,'0'),
+    date: today(), supplierId:supId, medicineId:medId, qty, status:'Pending' });
+  $('po_qty').value='';
+  saveDB(); renderAll(); toast(`PO raised for ${qty} × ${m.name}.`);
+}
+function renderPOs(){
+  const rows = db.purchaseOrders.slice().reverse();
+  $('poTable').innerHTML = `<table><tr><th>PO No</th><th>Date</th><th>Supplier</th><th>Medicine</th><th>Qty</th><th>Status</th><th>Action</th></tr>${
+    rows.map(po=>{
+      const m=db.medicines.find(x=>x.id===po.medicineId), s=db.suppliers.find(x=>x.id===po.supplierId);
+      const badge = po.status==='Pending' ? '<span class="badge b-amber">Pending</span>'
+        : po.status==='Received' ? '<span class="badge b-green">Received</span>' : '<span class="badge b-gray">Cancelled</span>';
+      const action = po.status==='Pending'
+        ? `${can('po.receive') ? `<button class="btn btn-sm" onclick="receivePO(${po.id})">📥 Receive</button>` : ''}
+           ${can('po.cancel') ? `<button class="btn btn-sm btn-danger" onclick="cancelPO(${po.id})">Cancel</button>` : ''}` : '';
+      return `<tr><td>${po.poNo}</td><td>${po.date}</td><td>${s?escHTML(s.name):'-'}</td><td>${m?escHTML(m.name):'(removed)'}</td>
+        <td>${po.qty}</td><td>${badge}</td><td>${action}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" style="color:#6b7280;">No purchase orders. Use "Create PO" on low-stock dashboard alerts.</td></tr>'}</table>`;
+}
+async function receivePO(poId){
+  if(!can('po.receive')) return denyAction();
+  const po = db.purchaseOrders.find(x=>x.id===poId); if(!po || po.status!=='Pending') return;
+  const m = db.medicines.find(x=>x.id===po.medicineId);
+  const defExp = localDate(new Date(Date.now()+365*86400000));
+  const r = await appDialog({ title:'Receive Purchase Order', message:`${po.poNo}: ${po.qty} × ${m.name}`, okText:'Receive into stock',
+    fields:[ {label:'Batch number *', value:''}, {label:'Purchase price per unit (BDT)', type:'number', value:'0', step:'0.01', min:0},
+             {label:'Expiry date *', type:'date', value:defExp} ] });
+  if(!r) return;
+  const batch = r[0].trim(); let price = parseFloat(r[1]); if(isNaN(price)) price = 0;
+  const expiry = r[2];
+  if(!batch) return toast('Batch number is required — receiving cancelled.', false);
+  if(db.batches.some(b=>b.medicineId===po.medicineId && b.batchNo.toLowerCase()===batch.toLowerCase())) return toast('That batch number already exists for this medicine — receiving cancelled.', false);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return toast('Invalid expiry date — receiving cancelled.', false);
+  if(daysUntil(expiry) <= 0) return toast('Expiry date must be in the future — batch rejected.', false);
+  db.batches.push({ id: db.seq.batch++, medicineId: po.medicineId, batchNo: batch, qty: po.qty, purchasePrice: price, expiry, supplierId: po.supplierId });
+  db.purchases.push({ id: db.seq.purch++, date: today(), supplierId: po.supplierId, medicineId: po.medicineId, batchNo: batch, qty: po.qty, purchasePrice: price, poNo: po.poNo });
+  po.status = 'Received'; po.receivedDate = today();
+  saveDB(); renderAll(); toast(`${po.poNo} received — batch ${batch} added to inventory.`);
+}
+async function cancelPO(poId){
+  if(!can('po.cancel')) return denyAction();
+  if(!await appDialog({title:'Cancel purchase order?', message:'This cannot be undone.', okText:'Yes, cancel PO', danger:true})) return;
+  const po = db.purchaseOrders.find(x=>x.id===poId); if(po) po.status = 'Cancelled';
+  saveDB(); renderAll(); toast('Purchase order cancelled.');
+}
+
+/* ================= DIRECT PURCHASE RECEIVE ================= */
+function renderPurchases(){
+  $('purchTable').innerHTML = `<table><tr><th>Date</th><th>PO / Ref</th><th>Supplier</th><th>Medicine</th><th>Batch</th><th>Qty</th><th>Cost/Unit</th></tr>${
+    db.purchases.slice().reverse().map(p=>{
+      const m=db.medicines.find(x=>x.id===p.medicineId), s=db.suppliers.find(x=>x.id===p.supplierId);
+      return `<tr><td>${p.date}</td><td>${p.poNo||'Direct'}</td><td>${s?escHTML(s.name):'-'}</td><td>${m?escHTML(m.name):'(removed)'}</td><td>${escHTML(p.batchNo)}</td><td>${p.qty}</td><td>${fmt(p.purchasePrice)}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" style="color:#6b7280;">No purchases recorded.</td></tr>'}</table>`;
+}
+function savePurchase(){
+  if(!can('purchase.record')) return denyAction();
+  const supId=parseInt($('p_supplier').value), medId=parseInt($('p_med').value);
+  const batch=$('p_batch').value.trim(), qty=parseInt($('p_qty').value), price=parseFloat($('p_price').value)||0, exp=$('p_expiry').value;
+  if(!supId || !medId || !batch || !(qty>0) || !exp) return toast('Fill all required purchase fields.', false);
+  if((db.suppliers.find(x => x.id===supId)||{}).active === false) return toast('That supplier is inactive — reactivate it first.', false);
+  if(daysUntil(exp) <= 0) return toast('Expiry date must be in the future — batch rejected.', false);
+  if(db.batches.some(b=>b.medicineId===medId && b.batchNo.toLowerCase()===batch.toLowerCase())) return toast('That batch number already exists for this medicine.', false);
+  db.batches.push({ id: db.seq.batch++, medicineId: medId, batchNo: batch, qty, purchasePrice: price, expiry: exp, supplierId: supId });
+  db.purchases.push({ id: db.seq.purch++, date: today(), supplierId: supId, medicineId: medId, batchNo: batch, qty, purchasePrice: price });
+  ['p_batch','p_qty','p_price','p_expiry'].forEach(i=>$(i).value='');
+  saveDB(); renderAll(); toast(`Purchase recorded — ${qty} units added to batch ${batch}.`);
+}
+
+/* ================= CUSTOMERS ================= */
+function renderCustomers(){
+  $('custTable').innerHTML = `<table><tr><th>Name</th><th>Phone</th><th>Age</th><th>Address</th><th>Lifetime Purchases</th></tr>${
+    db.customers.filter(c=>c.id!==1).map(c=>{
+      const spent = db.sales.filter(s=>s.customerId===c.id).reduce((a,s)=>a+s.total-returnedValue(s.id),0);
+      return `<tr><td><b>${escHTML(c.name)}</b></td><td>${escHTML(c.phone||'-')}</td><td>${c.age||'-'}</td><td>${escHTML(c.address||'-')}</td><td>${fmt(spent)}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" style="color:#6b7280;">No registered customers.</td></tr>'}</table>`;
+}
+function saveCustomer(){
+  if(!can('customer.add')) return denyAction();
+  const name=$('c_name').value.trim();
+  if(!name) return toast('Customer name is required.', false);
+  const age = parseInt($('c_age').value);
+  db.customers.push({ id: db.seq.cust++, name, phone:$('c_phone').value.trim(), age: isNaN(age)?null:age, address:$('c_addr').value.trim() });
+  ['c_name','c_phone','c_age','c_addr'].forEach(i=>$(i).value='');
+  saveDB(); renderAll(); toast('Customer saved.');
+}
+
+/* ================= SALES / POS ================= */
+function renderBatchesForSale(){
+  const medId = parseInt($('s_med').value);
+  const batches = db.batches.filter(b=>b.medicineId===medId && !isExpired(b) && b.qty>0).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  $('s_batch').innerHTML = batches.map(b=>`<option value="${b.id}">${b.batchNo} — ${b.qty} units (exp ${b.expiry})</option>`).join('')
+    || '<option value="">No saleable stock</option>';
+}
+function addToCart(){
+  if(!can('sale.process')) return denyAction();
+  const medId=parseInt($('s_med').value), batchId=parseInt($('s_batch').value), qty=parseInt($('s_qty').value);
+  if(!medId || !batchId || !(qty>0)) return toast('Select medicine, batch and quantity.', false);
+  const b = db.batches.find(x=>x.id===batchId), m = db.medicines.find(x=>x.id===medId);
+  const inCart = cart.filter(c=>c.batchId===batchId).reduce((s,c)=>s+c.qty,0);
+  if(!b || isExpired(b) || b.qty < inCart + qty) return toast(`Insufficient or expired stock — sale prevented${b && inCart ? ` (${inCart} already in cart, ${b.qty} in batch)` : ''}.`, false);
+  cart.push({ batchId, medId, qty, price: m.price, name: m.name, batchNo: b.batchNo });
+  $('s_qty').value = 1; renderCart();
+}
+function renderCart(){
+  $('cartTable').innerHTML = cart.length ? `<table><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Price</th><th>Subtotal</th><th></th></tr>${
+    cart.map((c,i)=>`<tr><td>${c.name}</td><td>${c.batchNo}</td><td>${c.qty}</td><td>${fmt(c.price)}</td><td>${fmt(c.qty*c.price)}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="cart.splice(${i},1);renderCart()">✕</button></td></tr>`).join('')}</table>` : '<p style="color:#6b7280;">Cart is empty.</p>';
+  const total = cart.reduce((s,c)=>s+c.qty*c.price,0);
+  $('cartTotal').textContent = total ? `Total: ${fmt(total)}` : '';
+  $('btnCheckout').disabled = !cart.length;
+}
+function checkout(){
+  if(!can('sale.process')) return denyAction();
+  if(!cart.length) return;
+  const custId = parseInt($('s_customer').value) || 1;
+  const need = {}; cart.forEach(c => need[c.batchId] = (need[c.batchId]||0) + c.qty);
+  for(const id in need){ const b = db.batches.find(x=>x.id===+id);
+    if(!b || isExpired(b) || b.qty < need[id]) return toast(`Not enough saleable stock in batch ${b?b.batchNo:'(removed)'} — adjust the cart.`, false); }
+  const receiptNo = 'RCP-' + String(db.seq.sale).padStart(4,'0');
+  cart.forEach(c => { const b = db.batches.find(x=>x.id===c.batchId); if(b) b.qty -= c.qty; });
+  const total = cart.reduce((s,c)=>s+c.qty*c.price,0);
+  const sale = { id: db.seq.sale++, receiptNo, date: nowStamp(),
+    customerId: custId, items: cart, total, soldBy: currentUser.username };
+  db.sales.push(sale);
+  cart = []; renderCart(); saveDB(); renderAll();
+  showReceipt(sale);
+}
+function showReceipt(sale){
+  const c = db.customers.find(x=>x.id===sale.customerId);
+  const rows = sale.items.map(i=>
+    `<div class="row"><span>${escHTML(i.name)}<br><small>x${i.qty} @ ${fmt(i.price)}</small></span><span>${fmt(i.qty*i.price)}</span></div>`).join('');
+  $('receiptPaper').innerHTML = `
+    <h2>💊 PIMS PHARMACY</h2>
+    <div class="rc">Pharmacy Inventory & Medicine Management System<br>${sale.date}</div>
+    <hr>
+    <div class="row"><span>Receipt:</span><b>${sale.receiptNo}</b></div>
+    <div class="row"><span>Customer:</span><span>${c?escHTML(c.name):'Walk-in'}</span></div>
+    <div class="row"><span>Served by:</span><span>${sale.soldBy}</span></div>
+    <hr>${rows}<hr>
+    <div class="row" style="font-size:16px;font-weight:bold;"><span>TOTAL</span><span>${fmt(sale.total)}</span></div>
+    <hr>
+    <div class="rc">Stock deducted (FEFO). Expired items excluded.<br>Thank you! Get well soon. 🌿</div>`;
+  $('receiptModal').classList.add('show');
+}
+function reprintReceipt(saleId){
+  const s = db.sales.find(x=>x.id===saleId); if(!s) return;
+  if(currentUser.role === 'Customer'){ if(s.customerId !== currentUser.customerId) return denyAction(); }
+  else if(!can('sale.history')) return denyAction();
+  showReceipt(s);
+}
+const PRINT_CSS_REPORT = 'body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1f2937}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}h3{color:#134e4a;margin:18px 0 8px}.badge{padding:2px 8px;border-radius:99px;background:#e5e7eb;font-size:11px}.two-col{display:block}';
+const PRINT_CSS_RECEIPT = 'body{font-family:Courier New,monospace;width:340px;margin:20px auto;font-size:13px}table{width:100%}td,th{text-align:left;padding:2px 0}hr{border:0;border-top:1px dashed #999}';
+function printDocHTML(title, css, body, autoPrint){
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+title+'</title><style>'+css+'</style></head><body>'+body+
+    (autoPrint ? '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>' : '')+'</body></html>';
+}
+/* Tries the browser print dialog. If the viewer blocks it (sandboxed/embedded frames ignore window.print),
+   falls back to a new tab that prints itself, and finally to a downloadable printable file. */
+function printSafely(o){
+  if(o.bodyClass) document.body.classList.add(o.bodyClass);
+  const cleanup = () => { if(o.bodyClass) document.body.classList.remove(o.bodyClass); };
+  let fired = false; const mark = () => { fired = true; };
+  window.addEventListener('beforeprint', mark);
+  window.addEventListener('afterprint', cleanup, {once:true});
+  const t0 = performance.now();
+  try { window.print(); } catch(e) {}
+  if(performance.now() - t0 > 250) fired = true;           // a blocking dialog means it really opened
+  setTimeout(() => {
+    window.removeEventListener('beforeprint', mark);
+    if(fired) { setTimeout(cleanup, 5000); return; }
+    cleanup();
+    let w = null; try { w = window.open('', '_blank'); } catch(e) {}
+    if(w && w.document){
+      w.document.open(); w.document.write(printDocHTML(o.title, o.css, o.html, true)); w.document.close();
+      toast('Printing is blocked in this view — opened a printable copy in a new tab.');
+    } else {
+      download(o.filename, printDocHTML(o.title, o.css, o.html, false), 'text/html');
+      toast('Printing is blocked in this view. A printable copy was downloaded — open it and press Ctrl+P.', false);
+    }
+  }, 600);
+}
+function printReceipt(){
+  printSafely({ title:'Receipt', css:PRINT_CSS_RECEIPT, html:$('receiptPaper').innerHTML, filename:'receipt-print.html' });
+}
+function downloadReceipt(){
+  const html = '<!DOCTYPE html><meta charset="utf-8"><title>Receipt</title><body style="font-family:Courier New,monospace;width:340px;margin:20px auto;">' + $('receiptPaper').innerHTML + '</body>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+  a.download = 'receipt.html'; document.body.appendChild(a); a.click(); a.remove();
+}
+function closeReceipt(){ $('receiptModal').classList.remove('show'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeReceipt(); });
+
+function returnedQty(saleId, medId, batchId){
+  return db.returns.filter(r => r.saleId === saleId).reduce((t,r) => t + r.items.filter(i => i.medId === medId && i.batchId === batchId).reduce((a,i) => a + i.qty, 0), 0);
+}
+function returnedValue(saleId){ return db.returns.filter(r => r.saleId === saleId).reduce((t,r) => t + r.total, 0); }
+function renderSales(){
+  $('salesTable').innerHTML = `<table><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Returned</th><th>Sold By</th><th></th></tr>${
+    db.sales.slice().reverse().map(s => { const rv = returnedValue(s.id), left = s.items.some(i => i.qty - returnedQty(s.id, i.medId, i.batchId) > 0);
+      return `<tr><td>${s.receiptNo}</td><td>${s.date}</td><td>${custName(s.customerId)}</td>
+      <td>${s.items.map(i=>i.name+' x'+i.qty).join(', ')}</td><td>${fmt(s.total)}</td><td>${rv ? fmt(rv) : '-'}</td><td>${s.soldBy}</td>
+      <td>${can('sale.history') ? `<button class="btn btn-sm btn-ghost" onclick="reprintReceipt(${s.id})">🖨️ Receipt</button>` : ''}
+          ${can('sale.return') && left ? `<button class="btn btn-sm btn-warn" onclick="returnSale(${s.id})">↩ Return</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" style="color:#6b7280;">No sales recorded.</td></tr>'}</table>`;
+  $('retTable').innerHTML = db.returns.length ? `<table><tr><th>Return</th><th>Date</th><th>Receipt</th><th>Customer</th><th>Items</th><th>Refund</th><th>Reason</th><th>By</th><th></th></tr>${
+    db.returns.slice().reverse().map(x => `<tr><td>${x.returnNo}</td><td>${x.date}</td><td>${x.receiptNo}</td><td>${custName(x.customerId)}</td>
+      <td>${x.items.map(i => escHTML(i.name)+' x'+i.qty+(i.restocked?'':' (not restocked)')).join(', ')}</td><td>${fmt(x.total)}</td><td>${escHTML(x.reason)}</td><td>${escHTML(x.by)}</td>
+      <td>${can('sale.history') ? `<button class="btn btn-sm btn-ghost" onclick="viewReturn(${x.id})">Slip</button>` : ''}</td></tr>`).join('')}</table>`
+    : '<p style="color:#6b7280;">No returns recorded.</p>';
+}
+async function returnSale(saleId){
+  if(!can('sale.return')) return denyAction();
+  const s = db.sales.find(x => x.id === saleId); if(!s) return;
+  const lines = s.items.map(i => ({ i, left: i.qty - returnedQty(s.id, i.medId, i.batchId) })).filter(l => l.left > 0);
+  if(!lines.length) return toast('Everything on this receipt has already been returned.', false);
+  const r = await appDialog({ title:'Customer return — '+s.receiptNo, okText:'Record return',
+    message:'Enter the quantity being returned for each item. Returned stock goes back into its original batch; expired batches are refunded but not restocked.',
+    fields:[...lines.map(l => ({ label:`${escHTML(l.i.name)} (batch ${escHTML(l.i.batchNo)}) — sold ${l.i.qty}, can return ${l.left}`, type:'number', value:'0', min:0 })), { label:'Reason', value:'Customer return' }] });
+  if(!r) return;
+  const reason = r[r.length-1].trim() || 'Customer return', items = [];
+  for(let k = 0; k < lines.length; k++){
+    const q = parseInt(r[k]) || 0, l = lines[k];
+    if(q < 0 || q > l.left) return toast(`Invalid quantity for ${l.i.name}: at most ${l.left} can be returned.`, false);
+    if(q > 0){ const b = db.batches.find(x => x.id === l.i.batchId);
+      items.push({ medId:l.i.medId, batchId:l.i.batchId, batchNo:l.i.batchNo, name:l.i.name, qty:q, price:l.i.price, restocked: !!b && !isExpired(b) }); }
+  }
+  if(!items.length) return toast('Enter a quantity to return.', false);
+  items.forEach(it => { if(it.restocked) db.batches.find(b => b.id === it.batchId).qty += it.qty; });
+  const ret = { id: db.seq.ret, returnNo: 'RET-' + String(db.seq.ret++).padStart(4,'0'), date: nowStamp(), saleId: s.id, receiptNo: s.receiptNo,
+                customerId: s.customerId, items, total: items.reduce((t,i) => t + i.qty*i.price, 0), reason, by: currentUser.username };
+  db.returns.push(ret); saveDB(); renderAll(); showReturnSlip(ret);
+}
+function showReturnSlip(ret){
+  const rows = ret.items.map(i => `<div class="row"><span>${escHTML(i.name)}<br><small>x${i.qty} @ ${fmt(i.price)} · ${i.restocked ? 'restocked' : 'not restocked (expired batch)'}</small></span><span>${fmt(i.qty*i.price)}</span></div>`).join('');
+  $('receiptPaper').innerHTML = `
+    <h2>💊 PIMS PHARMACY</h2>
+    <div class="rc">Return / Refund Slip<br>${ret.date}</div><hr>
+    <div class="row"><span>Return:</span><b>${ret.returnNo}</b></div>
+    <div class="row"><span>Original receipt:</span><span>${ret.receiptNo}</span></div>
+    <div class="row"><span>Customer:</span><span>${custName(ret.customerId)}</span></div>
+    <div class="row"><span>Reason:</span><span>${escHTML(ret.reason)}</span></div>
+    <div class="row"><span>Processed by:</span><span>${escHTML(ret.by)}</span></div><hr>${rows}<hr>
+    <div class="row" style="font-size:16px;font-weight:bold;"><span>REFUND</span><span>${fmt(ret.total)}</span></div>`;
+  $('receiptModal').classList.add('show');
+}
+function viewReturn(id){ if(!can('sale.history')) return denyAction(); const x = db.returns.find(v => v.id === id); if(x) showReturnSlip(x); }
+
+/* ================= CATEGORIES ================= */
+function renderCategories(){
+  if(!$('catTable')) return;
+  $('catTable').innerHTML = `<table><tr><th>Category</th><th>Medicines</th><th>Actions</th></tr>${
+    db.categories.map((c,i) => { const n = db.medicines.filter(m => m.category === c).length;
+      return `<tr><td><b>${escHTML(c)}</b></td><td>${n}</td><td><button class="btn btn-sm btn-ghost" onclick="editCategory(${i})">Rename</button>
+        ${n ? '<span style="color:#9ca3af;font-size:12px;">in use</span>' : `<button class="btn btn-sm btn-danger" onclick="deleteCategory(${i})">Delete</button>`}</td></tr>`; }).join('')
+    || '<tr><td colspan="3" style="color:#6b7280;">No categories yet.</td></tr>'}</table>`;
+}
+function resetCatForm(){ $('cat_old').value=''; $('cat_name').value=''; $('catFormTitle').textContent='Add Category'; $('cat_cancel').classList.add('hidden'); }
+function editCategory(i){
+  if(!can('category.manage')) return denyAction();
+  const c = db.categories[i]; if(c === undefined) return;
+  $('cat_old').value = c; $('cat_name').value = c; $('catFormTitle').textContent = 'Rename Category'; $('cat_cancel').classList.remove('hidden'); $('cat_name').focus();
+}
+function saveCategory(){
+  if(!can('category.manage')) return denyAction();
+  const name = $('cat_name').value.trim(), old = $('cat_old').value;
+  if(!name) return toast('Category name is required.', false);
+  if(db.categories.some(c => c.toLowerCase() === name.toLowerCase() && c !== old)) return toast('That category already exists.', false);
+  if(old){ const i = db.categories.indexOf(old); if(i < 0) return; db.categories[i] = name; db.medicines.forEach(m => { if(m.category === old) m.category = name; }); }
+  else db.categories.push(name);
+  resetCatForm(); saveDB(); renderAll(); toast(old ? 'Category renamed (medicines updated).' : 'Category added.');
+}
+async function deleteCategory(i){
+  if(!can('category.manage')) return denyAction();
+  const c = db.categories[i]; if(c === undefined) return;
+  if(db.medicines.some(m => m.category === c)) return toast('This category still has medicines — move them to another category first.', false);
+  if(!await appDialog({title:'Delete category?', message:`"${c}" will be removed.`, okText:'Delete', danger:true})) return;
+  db.categories.splice(i,1); saveDB(); renderAll(); toast('Category deleted.');
+}
+
+/* ================= SUPPLIERS ================= */
+function supplierInUse(id){
+  return db.purchaseOrders.some(x => x.supplierId === id) || db.purchases.some(x => x.supplierId === id) ||
+         db.batches.some(x => x.supplierId === id) || db.users.some(u => u.supplierId === id);
+}
+function renderSuppliers(){
+  $('supTable').innerHTML = `<table><tr><th>Name</th><th>Contact Person</th><th>Phone</th><th>Address</th><th>Status</th><th>Actions</th></tr>${
+    db.suppliers.map(x => { const inUse = supplierInUse(x.id), on = x.active !== false;
+      return `<tr><td><b>${escHTML(x.name)}</b></td><td>${escHTML(x.person||'-')}</td><td>${escHTML(x.phone||'-')}</td><td>${escHTML(x.address||'-')}</td>
+        <td>${on ? '<span class="badge b-green">Active</span>' : '<span class="badge b-gray">Inactive</span>'}</td>
+        <td>${can('supplier.edit') ? `<button class="btn btn-sm btn-ghost" onclick="editSupplier(${x.id})">Edit</button>` : ''}
+            ${can('supplier.deactivate') ? `<button class="btn btn-sm btn-ghost" onclick="toggleSupplierActive(${x.id})">${on ? 'Deactivate' : 'Activate'}</button>` : ''}
+            ${can('supplier.delete') ? (inUse ? '<span style="color:#9ca3af;font-size:12px;">has records — deactivate instead</span>' : `<button class="btn btn-sm btn-danger" onclick="deleteSupplier(${x.id})">Delete</button>`) : ''}</td></tr>`; }).join('')}</table>`;
+}
+function resetSupForm(){ ['sup_id','sup_name','sup_person','sup_phone','sup_addr'].forEach(i => $(i).value=''); $('supFormTitle').textContent='Add Supplier'; $('sup_cancel').classList.add('hidden'); }
+function editSupplier(id){
+  if(!can('supplier.edit')) return denyAction();
+  const x = db.suppliers.find(v => v.id === id); if(!x) return;
+  $('sup_id').value = x.id; $('sup_name').value = x.name; $('sup_person').value = x.person||''; $('sup_phone').value = x.phone||''; $('sup_addr').value = x.address||'';
+  $('supFormTitle').textContent = 'Edit Supplier'; $('sup_cancel').classList.remove('hidden'); $('sup_name').focus();
+}
+function saveSupplier(){
+  const id = parseInt($('sup_id').value);
+  if(!can(id ? 'supplier.edit' : 'supplier.add')) return denyAction();
+  const name = $('sup_name').value.trim();
+  if(!name) return toast('Supplier name is required.', false);
+  if(db.suppliers.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast('A supplier with that name already exists.', false);
+  const data = { name, person:$('sup_person').value.trim(), phone:$('sup_phone').value.trim(), address:$('sup_addr').value.trim() };
+  if(id){ Object.assign(db.suppliers.find(x => x.id === id), data); }
+  else db.suppliers.push({ id: db.seq.sup++, ...data, active:true });
+  resetSupForm(); saveDB(); renderAll(); toast(id ? 'Supplier updated.' : 'Supplier saved.');
+}
+function toggleSupplierActive(id){
+  if(!can('supplier.deactivate')) return denyAction();
+  const x = db.suppliers.find(v => v.id === id); if(!x) return;
+  x.active = (x.active === false); saveDB(); renderAll(); toast(`${x.name} ${x.active ? 'activated' : 'deactivated — it can no longer be chosen for new orders'}.`);
+}
+async function deleteSupplier(id){
+  if(!can('supplier.delete')) return denyAction();
+  const x = db.suppliers.find(v => v.id === id); if(!x) return;
+  if(supplierInUse(id)) return toast('This supplier has purchase records — deactivate it instead of deleting.', false);
+  if(!await appDialog({title:'Delete supplier?', message:`"${x.name}" will be removed permanently.`, okText:'Delete', danger:true})) return;
+  db.suppliers = db.suppliers.filter(v => v.id !== id); saveDB(); renderAll(); toast('Supplier deleted.');
+}
+
+/* ================= REPORTS ================= */
+function reportRange(){ return { from: $('rp_from').value || '', to: $('rp_to').value || '' }; }
+function inRange(dateStr, r){ const d = (dateStr||'').slice(0,10); return (!r.from || d >= r.from) && (!r.to || d <= r.to); }
+function visibleReportHTML(){
+  // report markup without sections the current role may not see
+  const c = $('reportArea').cloneNode(true);
+  c.querySelectorAll('.panel, .two-col, #repFinHint').forEach(el => { if(el.style.display === 'none') el.remove(); });
+  return c.innerHTML;
+}
+function computeReport(){
+  const r = reportRange();
+  const sales = db.sales.filter(s => inRange(s.date, r)), rets = db.returns.filter(x => inRange(x.date, r));
+  const byMonth = {}, byMed = {}, byCust = {};
+  const M = k => (byMonth[k] = byMonth[k] || {orders:0, total:0, ret:0});
+  const N = k => (byMed[k] = byMed[k] || {qty:0, total:0, retQty:0, retTotal:0});
+  const C = k => (byCust[k] = byCust[k] || {orders:0, total:0, ret:0});
+  sales.forEach(s => {
+    M(s.date.slice(0,7)).orders++; M(s.date.slice(0,7)).total += s.total; C(s.customerId).orders++; C(s.customerId).total += s.total;
+    s.items.forEach(i => { N(i.name).qty += i.qty; N(i.name).total += i.qty*i.price; });
+  });
+  rets.forEach(x => {
+    M(x.date.slice(0,7)).ret += x.total; C(x.customerId).ret += x.total;
+    x.items.forEach(i => { N(i.name).retQty += i.qty; N(i.name).retTotal += i.qty*i.price; });
+  });
+  const pos = db.purchaseOrders.filter(p => inRange(p.date, r));
+  const purchases = db.purchases.filter(p => inRange(p.date, r));
+  const stock = db.batches.map(b => { const m = db.medicines.find(x=>x.id===b.medicineId);
+    return { medicine: m?m.name:'(removed)', batchNo: b.batchNo, qty: b.qty, expiry: b.expiry, b, value: b.qty*(m?m.price:0) }; })
+    .sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  return {
+    range: r, sales,
+    months: Object.entries(byMonth).sort(),
+    meds: Object.entries(byMed).sort((a,b)=>(b[1].total-b[1].retTotal)-(a[1].total-a[1].retTotal)),
+    custs: Object.entries(byCust).sort((a,b)=>(b[1].total-b[1].ret)-(a[1].total-a[1].ret)),
+    salesTotal: sales.reduce((t,s)=>t+s.total,0), retTotal: rets.reduce((t,x)=>t+x.total,0),
+    po: { count: pos.length, pending: pos.filter(p=>p.status==='Pending').length,
+          received: pos.filter(p=>p.status==='Received').length, cancelled: pos.filter(p=>p.status==='Cancelled').length,
+          value: purchases.reduce((t,p)=>t+p.qty*p.purchasePrice,0) },
+    stock, stockValue: stock.reduce((t,x)=>t+x.value,0)
+  };
+}
+const emptyNote = t => `<p style="color:#6b7280;">${t}</p>`;
+function renderReports(){
+  const d = computeReport(), r = d.range;
+  const allow = { sales: can('report.sales'), purchase: can('report.purchase'), inventory: can('report.inventory') };
+  const show = (id, ok) => { const panel = $(id).closest('.panel'); if(panel) panel.style.display = ok ? '' : 'none'; if(!ok) $(id).innerHTML = ''; };
+  show('repSales', allow.sales); show('repMed', allow.sales); show('repCust', allow.sales);
+  show('repPurch', allow.purchase); show('repStock', allow.inventory);
+  document.querySelectorAll('#reportArea .two-col').forEach(row => {
+    const n = [...row.children].filter(c => c.style.display !== 'none').length;
+    row.style.display = n ? '' : 'none'; row.style.gridTemplateColumns = n === 1 ? '1fr' : '';
+  });
+  const missing = [!allow.sales && 'sales', !allow.purchase && 'purchase', !allow.inventory && 'inventory/stock'].filter(Boolean);
+  const hint = $('repFinHint');
+  hint.style.display = missing.length ? '' : 'none';
+  hint.textContent = missing.length ? `The ${missing.join(', ')} report section(s) are not available for your role (${currentUser.role}).` : '';
+  $('repMeta').textContent = `Period: ${r.from||'beginning'} to ${r.to||'today'} · Generated ${new Date().toLocaleString()} · ${d.sales.length} sale(s) in period`;
+  if(allow.sales){
+    const none = d.months.length === 0;
+    $('repSales').innerHTML = none ? emptyNote('No sales in this period.') : `<table><tr><th>Month</th><th>Orders</th><th>Sales</th><th>Returns</th><th>Net</th></tr>${
+      d.months.map(([m,v])=>`<tr><td>${m}</td><td>${v.orders}</td><td>${fmt(v.total)}</td><td>${v.ret ? '− '+fmt(v.ret) : '-'}</td><td>${fmt(v.total-v.ret)}</td></tr>`).join('')}
+      <tr><th>Total</th><th>${d.sales.length}</th><th>${fmt(d.salesTotal)}</th><th>${d.retTotal ? '− '+fmt(d.retTotal) : '-'}</th><th>${fmt(d.salesTotal-d.retTotal)}</th></tr></table>`;
+    $('repMed').innerHTML = d.meds.length ? `<table><tr><th>Medicine</th><th>Units Sold</th><th>Returned</th><th>Net Revenue</th></tr>${
+      d.meds.map(([n,v])=>`<tr><td>${escHTML(n)}</td><td>${v.qty}</td><td>${v.retQty || '-'}</td><td>${fmt(v.total-v.retTotal)}</td></tr>`).join('')}</table>` : emptyNote('No sales in this period.');
+    $('repCust').innerHTML = d.custs.length ? `<table><tr><th>Customer</th><th>Orders</th><th>Net Spent</th></tr>${
+      d.custs.map(([cid,v])=>`<tr><td>${escHTML(custName(parseInt(cid)))}</td><td>${v.orders}</td><td>${fmt(v.total-v.ret)}</td></tr>`).join('')}</table>` : emptyNote('No customer sales in this period.');
+  }
+  if(allow.purchase){
+    $('repPurch').innerHTML = `<table><tr><th>Purchase Orders Raised</th><td>${d.po.count}</td></tr>
+      <tr><th>Pending</th><td>${d.po.pending}</td></tr><tr><th>Received</th><td>${d.po.received}</td></tr>
+      <tr><th>Cancelled</th><td>${d.po.cancelled}</td></tr>
+      <tr><th>Purchase Value (received)</th><td>${fmt(d.po.value)}</td></tr></table>`;
+  }
+  if(allow.inventory){
+    $('repStock').innerHTML = `<p style="margin-bottom:10px;"><b>Total stock valuation (selling price): ${fmt(d.stockValue)}</b></p>
+      <table><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Expiry</th><th>Status</th><th>Value</th></tr>${
+      d.stock.map(x=>`<tr><td>${x.medicine}</td><td>${x.batchNo}</td><td>${x.qty}</td><td>${x.expiry}</td><td>${badgeExpiry(x.b)}</td><td>${fmt(x.value)}</td></tr>`).join('')
+        || '<tr><td colspan="6" style="color:#6b7280;">No stock batches.</td></tr>'}</table>`;
+  }
+}
+function generateReport(){
+  const r = reportRange();
+  if(r.from && r.to && r.from > r.to) return toast('"From" date must be before "To" date.', false);
+  renderReports(); toast('Report generated.');
+}
+function resetReportRange(){ $('rp_from').value=''; $('rp_to').value=''; renderReports(); }
+function printReport(){
+  renderReports();
+  printSafely({ bodyClass:'print-report', title:'PIMS Report', css:PRINT_CSS_REPORT,
+    html:'<h2>💊 PIMS Report</h2><p>'+$('repMeta').textContent+'</p>'+visibleReportHTML(), filename:'PIMS-report-print.html' });
+}
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadReportHTML(){
+  renderReports();
+  const css = 'body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1f2937}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}h3{color:#134e4a;margin:18px 0 8px}.badge{padding:2px 8px;border-radius:99px;background:#e5e7eb;font-size:11px}.two-col{display:block}';
+  download('PIMS-report-'+today()+'.html',
+    `<!DOCTYPE html><meta charset="utf-8"><title>PIMS Report</title><style>${css}</style><h2>💊 PIMS Report</h2><p>${$('repMeta').textContent}</p>${visibleReportHTML()}`, 'text/html');
+}
+function downloadReportCSV(){
+  const d = computeReport(), q = v => '"' + String(v).replace(/"/g,'""') + '"', rows = [];
+  const add = (...c) => rows.push(c.map(q).join(','));
+  add('PIMS Report', `${d.range.from||'beginning'} to ${d.range.to||'today'}`); add('');
+  if(can('report.sales')){
+    add('SALES BY MONTH'); add('Month','Orders','Sales','Returns','Net'); d.months.forEach(([m,v])=>add(m,v.orders,v.total.toFixed(2),v.ret.toFixed(2),(v.total-v.ret).toFixed(2)));
+    add('Total',d.sales.length,d.salesTotal.toFixed(2),d.retTotal.toFixed(2),(d.salesTotal-d.retTotal).toFixed(2)); add('');
+    add('SALES BY MEDICINE'); add('Medicine','Units sold','Units returned','Net revenue'); d.meds.forEach(([n,v])=>add(n,v.qty,v.retQty,(v.total-v.retTotal).toFixed(2))); add('');
+    add('CUSTOMERS'); add('Customer','Orders','Net spent'); d.custs.forEach(([c,v])=>add(custName(parseInt(c)),v.orders,(v.total-v.ret).toFixed(2))); add('');
+  }
+  if(can('report.purchase')){
+    add('PURCHASES'); add('POs raised',d.po.count); add('Pending',d.po.pending); add('Received',d.po.received); add('Cancelled',d.po.cancelled); add('Purchase value',d.po.value.toFixed(2)); add('');
+  }
+  if(can('report.inventory')){
+    add('STOCK (current)'); add('Medicine','Batch','Qty','Expiry','Value'); d.stock.forEach(x=>add(x.medicine,x.batchNo,x.qty,x.expiry,x.value.toFixed(2)));
+  }
+  download('PIMS-report-'+today()+'.csv', '\ufeff'+rows.join('\r\n'), 'text/csv');
+}
+
+/* ================= SUPPLIER & CUSTOMER PORTALS ================= */
+function renderMyOrders(){
+  if(!currentUser || currentUser.role !== 'Supplier' || !$('moTable')) return;
+  const sup = db.suppliers.find(x => x.id === currentUser.supplierId);
+  $('mo_name').textContent = sup ? sup.name : '(unknown supplier)';
+  const mine = db.purchaseOrders.filter(po => po.supplierId === currentUser.supplierId).sort((a,b)=>b.id-a.id);
+  const cnt = st => mine.filter(po => po.status === st).length;
+  $('mo_summary').textContent = `${mine.length} order(s) · ${cnt('Pending')} awaiting delivery · ${cnt('Received')} received · ${cnt('Cancelled')} cancelled`;
+  $('moTable').innerHTML = mine.length ? `<table><tr><th>PO No</th><th>Date</th><th>Medicine</th><th>Qty</th><th>Status</th><th>Received on</th></tr>${
+    mine.map(po => { const m = db.medicines.find(x => x.id === po.medicineId);
+      const st = po.status==='Pending' ? '<span class="badge b-amber">Pending</span>' : po.status==='Received' ? '<span class="badge b-green">Received</span>' : '<span class="badge b-gray">Cancelled</span>';
+      return `<tr><td>${escHTML(po.poNo)}</td><td>${po.date}</td><td>${m ? escHTML(m.name) : '(removed)'}</td><td>${po.qty}</td><td>${st}</td><td>${po.receivedDate || '-'}</td></tr>`; }).join('')}</table>`
+    : '<p style="color:#6b7280;">No purchase orders have been placed with you yet.</p>';
+}
+function renderMyReceipts(){
+  if(!currentUser || currentUser.role !== 'Customer' || !$('mrTable')) return;
+  const c = db.customers.find(x => x.id === currentUser.customerId);
+  $('mr_name').textContent = c ? c.name : '(unknown customer)';
+  const mine = db.sales.filter(sl => sl.customerId === currentUser.customerId).sort((a,b)=>b.id-a.id);
+  $('mr_summary').textContent = `${mine.length} receipt(s) · net spent ${fmt(mine.reduce((t,sl)=>t+sl.total-returnedValue(sl.id),0))} (after returns)`;
+  $('mrTable').innerHTML = mine.length ? `<table><tr><th>Receipt</th><th>Date</th><th>Items</th><th>Total</th><th>Returned</th><th></th></tr>${
+    mine.map(sl => `<tr><td>${escHTML(sl.receiptNo)}</td><td>${sl.date}</td><td>${sl.items.map(i => escHTML(i.name)+' ×'+i.qty).join(', ')}</td><td>${fmt(sl.total)}</td><td>${returnedValue(sl.id) ? fmt(returnedValue(sl.id)) : '-'}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="reprintReceipt(${sl.id})">🖨️ View / Print</button></td></tr>`).join('')}</table>`
+    : '<p style="color:#6b7280;">You have no purchase receipts yet.</p>';
+}
+function updateUserLink(){
+  const role = $('u_role').value, wrap = $('u_link_wrap');
+  if(role === 'Supplier'){ $('u_link_label').textContent = 'Supplier record *'; $('u_link').innerHTML = db.suppliers.map(x => `<option value="${x.id}">${escHTML(x.name)}</option>`).join(''); wrap.style.display = ''; }
+  else if(role === 'Customer'){ $('u_link_label').textContent = 'Customer record *'; $('u_link').innerHTML = db.customers.filter(x => x.id !== 1).map(x => `<option value="${x.id}">${escHTML(x.name)}</option>`).join(''); wrap.style.display = ''; }
+  else { wrap.style.display = 'none'; $('u_link').innerHTML = ''; }
+}
+
+/* ================= USERS & BACKUP ================= */
+const escHTML = v => String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderUsers(){
+  if(!$('userTable')) return;
+  const sel = $('u_role');
+  if(!sel.options.length){ sel.innerHTML = ROLE_NAMES.map(r => `<option>${r}</option>`).join(''); updateUserLink(); }
+  $('userTable').innerHTML = `<table><tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Status</th><th>Actions</th></tr>${
+    db.users.map(u => `<tr><td>${escHTML(u.fullName||'-')}</td><td>${escHTML(u.username)}</td><td><span class="badge b-blue">${escHTML(u.role)}</span>${linkedLabel(u)}</td>
+      <td>${escHTML(u.phone||'-')}</td><td>${u.active===false ? '<span class="badge b-gray">Inactive</span>' : '<span class="badge b-green">Active</span>'}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="toggleUserActive('${escHTML(u.username)}')">${u.active===false ? 'Activate' : 'Deactivate'}</button>
+          <button class="btn btn-sm btn-ghost" onclick="resetUserPassword('${escHTML(u.username)}')">Reset password</button></td></tr>`).join('')}</table>`;
+  $('backupMeta').textContent = `${db.users.length} accounts · ${db.medicines.length} medicines · ${db.batches.length} batches · ${db.sales.length} sales`;
+}
+function linkedLabel(u){
+  if(u.role === 'Supplier'){ const x = db.suppliers.find(v => v.id === u.supplierId); return `<br><small style="color:#6b7280;">→ ${x ? escHTML(x.name) : 'missing supplier'}</small>`; }
+  if(u.role === 'Customer'){ const x = db.customers.find(v => v.id === u.customerId); return `<br><small style="color:#6b7280;">→ ${x ? escHTML(x.name) : 'missing customer'}</small>`; }
+  return '';
+}
+function saveUser(){
+  if(!can('users.manage')) return denyAction();
+  const name = $('u_name').value.trim(), phone = $('u_phone').value.trim(), user = $('u_user').value.trim(), pass = $('u_pass').value, role = $('u_role').value;
+  if(!name || !user || !pass) return toast('Full name, username and password are required.', false);
+  if(!/^[A-Za-z0-9_.-]{3,}$/.test(user)) return toast('Username must be at least 3 characters (letters, numbers, . _ - only).', false);
+  if(pass.length < 6) return toast('Password must be at least 6 characters.', false);
+  if(!ROLE_NAMES.includes(role)) return toast('Choose a valid role.', false);
+  if(db.users.some(x => x.username.toLowerCase() === user.toLowerCase())) return toast('That username already exists — choose a different username.', false);
+  const acct = { username:user, password:pass, role, fullName:name, phone, active:true };
+  if(role === 'Supplier' || role === 'Customer'){
+    const link = parseInt($('u_link').value);
+    if(!link) return toast(`Choose the ${role.toLowerCase()} record this account belongs to.`, false);
+    acct[role === 'Supplier' ? 'supplierId' : 'customerId'] = link;
+  }
+  db.users.push(acct);
+  saveDB(); ['u_name','u_phone','u_user','u_pass'].forEach(id => $(id).value=''); renderUsers(); toast(`Account "${user}" created as ${role}.`);
+}
+function adminsLeft(except){ return db.users.filter(u => u.active !== false && u.username !== except && roleCan(u.role,'users.manage')).length; }
+function toggleUserActive(username){
+  if(!can('users.manage')) return denyAction();
+  const u = db.users.find(x => x.username === username); if(!u) return;
+  if(u.active !== false){
+    if(username === currentUser.username) return toast('You cannot deactivate your own account.', false);
+    if(roleCan(u.role,'users.manage') && adminsLeft(username) === 0) return toast('At least one active administrator account must remain.', false);
+  }
+  u.active = (u.active === false); saveDB(); renderUsers(); toast(`Account "${username}" ${u.active ? 'activated' : 'deactivated'}.`);
+}
+async function resetUserPassword(username){
+  if(!can('users.manage')) return denyAction();
+  const u = db.users.find(x => x.username === username); if(!u) return;
+  const r = await appDialog({ title:'Reset password', message:`New password for "${username}":`, okText:'Reset', fields:[{label:'New password (min 6 characters)', type:'password', value:''}] });
+  if(!r) return;
+  if(r[0].length < 6) return toast('Password must be at least 6 characters.', false);
+  u.password = r[0]; saveDB(); toast(`Password for "${username}" updated.`);
+}
+function downloadBackup(){
+  if(!can('backup.manage')) return denyAction();
+  download('PIMS-backup-'+today()+'.json', JSON.stringify({ app:'PIMS', version:1, exportedAt:new Date().toISOString(), data:db }, null, 2), 'application/json');
+  toast('Backup downloaded.');
+}
+async function restoreBackup(input){
+  if(!can('backup.manage')) return denyAction();
+  const file = input.files && input.files[0]; input.value = ''; if(!file) return;
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); } catch(e) { return toast('That file is not a valid backup (not JSON).', false); }
+  const data = parsed && parsed.app === 'PIMS' ? parsed.data : null;
+  const need = ['medicines','batches','sales','suppliers','purchaseOrders','purchases','customers','users'];
+  if(!data || need.some(k => !Array.isArray(data[k])) || !data.seq) return toast('That file is not a valid PIMS backup.', false);
+  const ok = await appDialog({ title:'Restore backup?', message:`This replaces ALL current data with the backup from ${(parsed.exportedAt||'').slice(0,10) || 'unknown date'} (${data.medicines.length} medicines, ${data.sales.length} sales, ${data.users.length} accounts).`, okText:'Restore', danger:true });
+  if(!ok) return;
+  db = data; ensureUsers(); ensureSchema(); saveDB();
+  const me = db.users.find(u => u.username === currentUser.username && u.active !== false);
+  if(!me){ alert_reload(); return; }
+  currentUser = me; renderAll(); toast('Backup restored.');
+}
+function alert_reload(){ location.reload(); }
+
+/* Show or hide parts of each page according to the feature table */
+function showIf(el, ok){ if(el) el.style.display = ok ? '' : 'none'; }
+function panelOf(id){ const e = $(id); return e ? e.closest('.panel') : null; }
+function tidyRows(root){
+  root.querySelectorAll('.two-col').forEach(row => {
+    const n = [...row.children].filter(c => c.style.display !== 'none').length;
+    row.style.display = n ? '' : 'none'; row.style.gridTemplateColumns = n === 1 ? '1fr' : '';
+  });
+}
+function applyFeatureUI(){
+  if(!currentUser) return;
+  const card = id => $(id).closest('.stat-card');
+  showIf(card('statMeds'),  can('dash.stock'));    showIf(card('statStock'),   can('dash.stock'));
+  showIf(card('statLow'),   can('dash.lowstock')); showIf(card('statExp'),     can('dash.expiry'));
+  showIf(card('statExpired'), can('dash.expiry')); showIf(card('statSales'),   can('dash.sales'));
+  showIf(panelOf('dashLow'), can('dash.lowstock')); showIf(panelOf('dashExp'), can('dash.expiry')); showIf(panelOf('dashSales'), can('dash.sales'));
+  tidyRows($('page-dashboard'));
+  showIf(panelOf('m_name'),      can('medicine.add') || can('medicine.edit'));
+  showIf(panelOf('po_supplier'), can('po.create'));
+  showIf(panelOf('c_name'),      can('customer.add'));
+  showIf(panelOf('sup_name'),    can('supplier.add') || can('supplier.edit'));
+  showIf(panelOf('s_customer'),  can('sale.process'));
+  showIf(panelOf('salesTable'),  can('sale.history')); showIf(panelOf('retTable'), can('sale.history'));
+  showIf(panelOf('cat_name'),    can('category.manage'));
+  showIf(panelOf('u_name'),      can('users.manage')); showIf(panelOf('userTable'), can('users.manage')); showIf(panelOf('permMatrix'), can('users.manage'));
+  showIf(panelOf('u_restore'),   can('backup.manage'));
+}
+function renderPermMatrix(){
+  if(!$('permMatrix')) return;
+  const short = {'Administrator':'Admin','System Admin':'Sys Admin','Pharmacist':'Pharm.','Sales Employee':'Sales','Inventory Staff':'Inv. Staff','Supplier':'Supplier','Customer':'Customer'};
+  let group = '', rows = '';
+  FEATURES.forEach(f => {
+    if(f[0] !== group){ group = f[0]; rows += `<tr><th colspan="${ROLE_NAMES.length+2}" style="background:#f0fdfa;color:#134e4a;">${escHTML(group)}</th></tr>`; }
+    rows += `<tr><td>${escHTML(f[2])}</td>${ROLE_NAMES.map(r => `<td style="text-align:center;">${f[4].includes(r) ? '<b style="color:#166534;">✔</b>' : '<span style="color:#d1d5db;">–</span>'}</td>`).join('')}<td style="font-size:12px;color:#6b7280;">${escHTML(f[3])}</td></tr>`;
+  });
+  $('permMatrix').innerHTML = `<div style="overflow-x:auto;"><table><tr><th>Feature</th>${ROLE_NAMES.map(r => `<th style="text-align:center;">${short[r]}</th>`).join('')}<th>Source in project documents</th></tr>${rows}</table></div>
+    <p style="font-size:12px;color:#6b7280;margin-top:10px;">Notes: the Administrator (Pharmacy Owner/Administrator) also runs purchasing so the owner can order and receive stock; backup &amp; recovery is the System Admin's duty; the Sales Employee is also given the Sales Report.</p>`;
+}
+
+/* ================= SELECTS & RENDER ALL ================= */
+function fillSelects(){
+  $('m_cat').innerHTML = db.categories.map(c=>`<option>${escHTML(c)}</option>`).join('');
+  const supOpts = db.suppliers.filter(x => x.active !== false).map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  $('p_supplier').innerHTML = supOpts; $('po_supplier').innerHTML = supOpts;
+  const medOpts = db.medicines.map(m=>`<option value="${m.id}">${m.name} (${m.strength||'-'})</option>`).join('');
+  $('p_med').innerHTML = medOpts; $('po_med').innerHTML = medOpts;
+  $('s_med').innerHTML = db.medicines.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  $('s_customer').innerHTML = db.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  renderBatchesForSale();
+}
+function renderAll(){
+  fillSelects();
+  renderDashboard(); renderMedicines(); renderInventory(); renderPOs(); renderPurchases();
+  renderSales(); renderCustomers(); renderSuppliers(); renderReports(); renderUsers(); renderMyOrders(); renderMyReceipts(); renderCart(); renderCategories(); renderAdjustments(); renderPermMatrix(); applyFeatureUI();
+}
+</script>
+</body>
+</html>
